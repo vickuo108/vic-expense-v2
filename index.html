@@ -4385,9 +4385,11 @@ function showYearBalDetail(){
 }
 function renderStats(){
   const data=loadRecords();
+  const reportData=reportAdjustedRecords(data);
   const prefix=`${statYear}-${String(statMonth).padStart(2,'0')}`;
   document.getElementById('stat-month-label').textContent=`${statYear} 年 ${statMonth} 月`;
   const md=data.filter(r=>r.date.startsWith(prefix));
+  const reportMd=reportData.filter(r=>r.date.startsWith(prefix));
   const exp=md.filter(r=>r.amount<0);
   const inc=md.filter(r=>r.amount>0&&r.type==='收入'&&!r.advanceRepaymentFor);
   const totalExp=exp.reduce((s,r)=>s+r.amount,0);
@@ -4435,15 +4437,15 @@ function renderStats(){
   yrbalEl.className='stat-box-val '+(yrbal>=0?'clr-income':'clr-expense');
   renderIncomeSection(data, prefix);
   renderEWalletSection(data, prefix);
-  renderFloatSection(data, prefix);
-  renderFixedSection(data, prefix);
+  renderFloatSection(reportData, prefix);
+  renderFixedSection(data, prefix, reportData);
   renderBankSection(data, prefix);
   renderCCSection(data, prefix);
   renderFinPlanSection(data, prefix);
   renderGFSummary(data, prefix);
   renderLoanTable(data, prefix);
-  renderFixedChart(md);
-  renderFloatPieChart(md);
+  renderFixedChart(reportMd);
+  renderFloatPieChart(reportMd);
   renderFinChart(data);
   renderCCChart(data, prefix);
 }
@@ -4740,23 +4742,24 @@ function renderEWalletSection(data, prefix){
   document.getElementById('ewallet-table-body').innerHTML=rows+`<tr class="total-row"><td>電子錢包合計</td><td>${tFlow?nc(tFlow):''}</td><td style="text-align:right">${tBal?fmt(tBal):''}</td></tr>`;
 }
 
-function renderFixedSection(data, prefix){
+function renderFixedSection(data, prefix, reportData){
   const fixed=loadFixed();
   const moB=loadMonthBudget(prefix);
   let total=0;
   const rows=fixed.map(item=>{
-    const rec=data.filter(r=>r.date.startsWith(prefix)&&r.main==='固定支出'&&r.sub===item.name);
+    const rec=reportData.filter(r=>r.date.startsWith(prefix)&&r.main==='固定支出'&&r.sub===item.name);
+    const actuals=data.filter(r=>r.date.startsWith(prefix)&&r.main==='固定支出'&&r.sub===item.name&&r.amount<0);
     const amt=rec.reduce((s,r)=>s+r.amount,0);
-    const hasActual=rec.length>0;
-    const lastRec=rec.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
+    const hasActual=actuals.length>0;
+    const lastRec=actuals.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
     const dayDisp=lastRec?lastRec.date.slice(5).replace('-','/'):'';
-    const histRec=data.filter(r=>r.main==='固定支出'&&r.sub===item.name).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    const histRec=data.filter(r=>r.main==='固定支出'&&r.sub===item.name&&r.amount<0).sort((a,b)=>b.date.localeCompare(a.date))[0];
     const method=histRec?.method||'';
     const budgetAmt=moB['fixed:'+item.name];
     const displayAmt=hasActual?amt:(budgetAmt!=null?budgetAmt:0);
     if(displayAmt) total+=displayAmt;
     const amtHtml=hasActual
-      ?`<span class="clr-expense">${fmt(displayAmt)}</span>`
+      ?(displayAmt?`<span class="clr-expense">${fmt(displayAmt)}</span>`:'')
       :(budgetAmt!=null?`<span style="color:#9BA3AF">${fmt(budgetAmt)}</span>`:'');
     return `<tr>
       <td>${item.name}</td>
@@ -5642,8 +5645,12 @@ function showInputDialog(title,value=''){
 }
 
 // ─── 版本與更新日誌 ───────────────────────────────────────────────────────────
-const APP_VERSION='2.2026-11-27-105';
+const APP_VERSION='2.2026-12-01-106';
 const CHANGELOG=[
+  {version:'2.2026-12-01-106',date:'2026-12-01',items:[
+    '統計頁固定與浮動支出按原支出月份扣除女友跨月還款，圖表同步修正',
+    '已還清項目不回補預估金額，還款月不沖抵新支出',
+  ]},
   {version:'2.2026-11-27-105',date:'2026-11-27',items:[
     '代墊收款可早於代墊支出，新增與編輯時都能連結',
   ]},

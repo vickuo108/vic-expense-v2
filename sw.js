@@ -1,4 +1,4 @@
-const CACHE = 'vic-v2-2026-11-27-105';
+const CACHE = 'vic-v2-2026-12-01-106';
 const APP_SHELL = ['./', './index.html'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP_SHELL)));
