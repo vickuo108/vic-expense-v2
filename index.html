@@ -213,13 +213,16 @@ html,body{height:100%;height:-webkit-fill-available;overflow:hidden;font-family:
 .gf-row:last-child{border-bottom:none}
 .gf-key{color:#6B7280}
 .gf-val{font-weight:700;color:#DC2626}
-.gf-detail-item{padding:10px 0;border-bottom:1px solid #FCE7F3}
+.gf-detail-item{display:block;width:100%;padding:10px 0;border:0;border-bottom:1px solid #FCE7F3;background:none;text-align:left;font:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent}
 .gf-detail-item:last-child{border-bottom:none}
+.gf-detail-item:active{background:#FFF7F9}
+.gf-detail-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .gf-detail-main{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;font-size:13px}
 .gf-detail-title{font-weight:700;color:#374151;min-width:0}
 .gf-detail-amount{text-align:right;font-weight:800;white-space:nowrap;color:#DC2626}
-.gf-detail-sub{font-size:11px;color:#9BA3AF;margin-top:2px;line-height:1.4}
-.gf-detail-progress{font-size:11px;font-weight:700;margin-top:4px}
+.gf-detail-amount::after{content:' ›';color:#9BA3AF}
+.gf-detail-sub{display:block;font-size:11px;color:#9BA3AF;margin-top:2px;line-height:1.4}
+.gf-detail-progress{display:block;font-size:11px;font-weight:700;margin-top:4px}
 .gf-due-summary{background:#FFF7F9;border:1px solid #FBCFE8;border-radius:12px;padding:8px 10px;margin-bottom:10px}
 .gf-due-summary-title{font-size:11px;font-weight:800;color:#9F1239;margin-bottom:4px}
 .gf-due-summary-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #FCE7F3;font-size:12px}
@@ -3407,7 +3410,15 @@ function editCustomPctChanged(){
   if(!isNaN(pct)&&pct>=0&&pct<=100){ editSplit=1-pct/100; updateAdvanceFields('e',currentEditId); }
 }
 
-function closeModal(){ document.getElementById('edit-overlay').classList.remove('open'); currentEditId=null; }
+function closeModal(){
+  const overlay=document.getElementById('edit-overlay');
+  overlay.classList.remove('open');
+  currentEditId=null;
+  if(overlay.dataset.returnToGFDue==='true'){
+    delete overlay.dataset.returnToGFDue;
+    showGFDueSheet();
+  }
+}
 
 function saveEdit(){
   if(!currentEditId) return;
@@ -3453,7 +3464,7 @@ function saveEdit(){
       return row;
     });
     saveRecords([...data.filter(r=>!existing.some(item=>item.id===r.id)),...updated]);
-    closeModal();renderRecords();updateHeaderSub();showToast('✅ 拆帳已更新');
+    closeModal();renderRecords();renderStats();updateHeaderSub();showToast('✅ 拆帳已更新');
     scheduleSyncToCloud();
     return;
   }
@@ -3519,7 +3530,7 @@ function saveEdit(){
     delete updated.bundleIndex;
     saveRecords([...data.filter(r=>r.bundleId!==bundleId),updated]);
   } else {data[idx]=updated;saveRecords(data);}
-  closeModal(); renderRecords(); updateHeaderSub(); showToast('✅ 已更新');
+  closeModal(); renderRecords(); renderStats(); updateHeaderSub(); showToast('✅ 已更新');
 }
 
 function deleteEdit(){
@@ -3534,6 +3545,17 @@ function deleteEdit(){
 function initStatNav(){
   document.getElementById('stat-prev').addEventListener('click',()=>{ statMonth--; if(statMonth<1){statMonth=12;statYear--;} renderStats(); });
   document.getElementById('stat-next').addEventListener('click',()=>{ statMonth++; if(statMonth>12){statMonth=1;statYear++;} renderStats(); });
+  const body=document.getElementById('mobal-sheet-body');
+  body.addEventListener('click',e=>{
+    const item=e.target.closest('.gf-detail-item');
+    if(!item||!body.contains(item)) return;
+    openEdit(item.dataset.recordId);
+    const editOverlay=document.getElementById('edit-overlay');
+    if(editOverlay.classList.contains('open')){
+      editOverlay.dataset.returnToGFDue='true';
+      document.getElementById('mobal-sheet-overlay').classList.remove('open');
+    } else showToast('找不到這筆記錄，請重新開啟待還明細');
+  });
 }
 function openStatMonthPicker(){
   const yearSel=document.getElementById('stat-month-year');
@@ -4701,14 +4723,14 @@ function showGFDueSheet(){
     ${items.map(item=>{
       const r=item.record;
       const status=item.status==='partial'?'部分已還':'待還';
-      return `<div class="gf-detail-item">
-        <div class="gf-detail-main">
-          <div class="gf-detail-title">${htmlEsc(gfRecordTitle(r))}</div>
-          <div class="gf-detail-amount">待還 $${fmt(item.remaining)}</div>
-        </div>
-        <div class="gf-detail-sub">${gfShortDate(r.date)} · ${htmlEsc(r.method||'無')}${r.note?` · ${htmlEsc(r.note)}`:''}</div>
-        <div class="gf-detail-progress ${gfStatusClass(item)}">${status}｜已抵 $${fmt(item.paid)} / 應還 $${fmt(item.due)}</div>
-      </div>`;
+      return `<button type="button" class="gf-detail-item" data-record-id="${htmlEsc(r.id)}">
+        <span class="gf-detail-main">
+          <span class="gf-detail-title">${htmlEsc(gfRecordTitle(r))}</span>
+          <span class="gf-detail-amount">待還 $${fmt(item.remaining)}</span>
+        </span>
+        <span class="gf-detail-sub">${gfShortDate(r.date)} · ${htmlEsc(r.method||'無')}${r.note?` · ${htmlEsc(r.note)}`:''}</span>
+        <span class="gf-detail-progress ${gfStatusClass(item)}">${status}｜已抵 $${fmt(item.paid)} / 應還 $${fmt(item.due)}</span>
+      </button>`;
     }).join('')}`:'<div class="empty-state" style="padding:24px 10px"><div class="empty-title">截至本月產生的項目目前都已還清</div></div>';
   document.getElementById('mobal-sheet-overlay').classList.add('open');
 }
@@ -5709,8 +5731,12 @@ function showInputDialog(title,value=''){
 }
 
 // ─── 版本與更新日誌 ───────────────────────────────────────────────────────────
-const APP_VERSION='2.2026-12-08-108';
+const APP_VERSION='2.2026-12-08-109';
 const CHANGELOG=[
+  {version:'2.2026-12-08-109',date:'2026-12-08',items:[
+    '待還明細可點選項目直接編輯，結束後返回同月明細',
+    '編輯儲存後同步更新統計資料',
+  ]},
   {version:'2.2026-12-08-108',date:'2026-12-08',items:[
     '手機主畫面圖示改為滿版綠底，移除黑色外框',
   ]},

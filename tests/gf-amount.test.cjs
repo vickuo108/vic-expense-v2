@@ -26,6 +26,7 @@ function formFields(prefix) {
 
 function formContext(fields, records = []) {
   const notices = [];
+  let statsRenders = 0;
   const context = vm.createContext({
     addSplit: 'amount',
     editSplit: 'amount',
@@ -43,11 +44,12 @@ function formContext(fields, records = []) {
     resetAddForm: () => {},
     closeModal: () => {},
     renderRecords: () => {},
+    renderStats: () => { statsRenders++; },
     updateHeaderSub: () => {},
     scheduleSyncToCloud: () => {},
   });
   vm.runInContext(shareSource, context);
-  return {context, records, notices};
+  return {context, records, notices, get statsRenders() { return statsRenders; }};
 }
 
 test('新增單筆支出儲存自訂女友金額，超額則不記帳', () => {
@@ -71,7 +73,8 @@ test('編輯自訂金額可更新，切回我全部時移除舊金額', () => {
   const fields = formFields('e');
   const original = {id: 'existing', date: '2026-12-08', type: '費用', method: 'Sport 卡',
     main: '固定支出', sub: '健身房', amount: -110, split: 'amount', gfAmount: 40};
-  const {context, records, notices} = formContext(fields, [original]);
+  const form = formContext(fields, [original]);
+  const {context, records, notices} = form;
   vm.runInContext(editSource, context);
   fields['e-custom-amount'] = '120';
   context.saveEdit();
@@ -81,6 +84,7 @@ test('編輯自訂金額可更新，切回我全部時移除舊金額', () => {
   fields['e-custom-amount'] = '50';
   context.saveEdit();
   assert.equal(records[0].gfAmount, 50);
+  assert.equal(form.statsRenders, 1);
 
   context.editSplit = null;
   context.saveEdit();
