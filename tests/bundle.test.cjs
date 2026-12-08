@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const groupSource = html.slice(html.indexOf('function transactionKey('), html.indexOf('function initSearchListeners()'));
 const lineSource = html.slice(html.indexOf('function collectBundleLines('), html.indexOf('function submitAdd()'));
+const gfAmountErrorSource = html.slice(html.indexOf('function gfAmountError('), html.indexOf('function gfRepaid('));
 const reconcileSource = html.slice(html.indexOf('function updateBundleTotal('), html.indexOf('function removeBundleLine('));
 const cancellationSource = html.slice(html.indexOf('function savedBundleCancellationError('), html.indexOf('function toggleBundle('));
 
@@ -16,9 +17,9 @@ function loadGroups() {
   return context;
 }
 
-function line({id = '', main, sub = '', amount, split = 'self', custom = '', advance = ''}) {
+function line({id = '', main, sub = '', amount, split = 'self', custom = '', customAmount = '', advance = ''}) {
   const fields = {'.bundle-main': main, '.bundle-sub': sub, '.bundle-amount': amount,
-    '.bundle-split': split, '.bundle-custom': custom, '.bundle-advance': advance};
+    '.bundle-split': split, '.bundle-custom': custom, '.bundle-custom-amount': customAmount, '.bundle-advance': advance};
   return {
     dataset: {recordId: id},
     querySelector(selector) { return {value: fields[selector]}; },
@@ -32,6 +33,7 @@ function collect(lines) {
     parseAmt(value) { return Number(String(value).replaceAll(',', '')); },
     genId() { return `new-${++nextId}`; },
   });
+  vm.runInContext(gfAmountErrorSource, context);
   vm.runInContext(lineSource, context);
   return context.collectBundleLines('f');
 }
@@ -91,6 +93,25 @@ test('同一項不能同時代墊及女友分攤', () => {
     line({main: '衣物', amount: '-50'}),
   ]);
   assert.match(result.error, /不能同時代墊/);
+});
+
+test('拆帳每項可指定女友負擔金額，且不可超過該項支出', () => {
+  const valid = collect([
+    line({main: '主食', amount: '-110', split: 'amount', customAmount: '45'}),
+    line({main: '衣物', amount: '-200'}),
+  ]);
+  assert.equal(valid.error, undefined);
+  assert.equal(valid.records[0].split, 'amount');
+  assert.equal(valid.records[0].gfAmount, 45);
+  assert.equal('gfAmount' in valid.records[1], false);
+
+  for(const customAmount of ['', '0', '111', '45.5']){
+    const invalid = collect([
+      line({main: '主食', amount: '-110', split: 'amount', customAmount}),
+      line({main: '衣物', amount: '-200'}),
+    ]);
+    assert.match(invalid.error, /女友金額/);
+  }
 });
 
 test('拆帳金額必須為負數', () => {

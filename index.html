@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Vic記帳">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <title>Vic 記帳本</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -67,7 +68,7 @@ html,body{height:100%;height:-webkit-fill-available;overflow:hidden;font-family:
 .amount-wrap .form-control{padding-left:28px}
 .split-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .split-grid .split-opt:nth-child(-n+3){grid-column:span 2}
-.split-grid .split-opt:nth-child(n+4){grid-column:span 3}
+.split-grid .split-opt:nth-child(n+4){grid-column:span 2}
 .split-opt{padding:9px 6px;border:1.5px solid #E5E7EB;border-radius:10px;font-size:13px;cursor:pointer;background:#fff;text-align:center;transition:all .2s;line-height:1.3}
 .split-opt small{display:block;font-size:10px;color:#9BA3AF;margin-top:2px}
 .split-opt.active{border-width:2px}
@@ -75,7 +76,7 @@ html,body{height:100%;height:-webkit-fill-available;overflow:hidden;font-family:
 .split-opt[data-v="1"].active{background:#FFFBEB;border-color:#F59F00;color:#B45309}
 .split-opt[data-v="0"].active{background:#FFF1F2;border-color:#F43F5E;color:#BE123C}
 .split-opt[data-v="repay"].active{background:#DCFCE7;border-color:#16A34A;color:#15803D}
-.split-opt[data-v="custom"].active{background:#F5F3FF;border-color:#7C3AED;color:#7C3AED}
+.split-opt[data-v="custom"].active,.split-opt[data-v="amount"].active{background:#F5F3FF;border-color:#7C3AED;color:#7C3AED}
 .share-preview{background:var(--primary-tint);border:1px solid var(--primary-border);border-radius:10px;padding:10px 13px;font-size:13px;color:var(--primary-deep);margin-top:8px;display:none}
 .share-preview.show{display:block}
 .install-preview{background:#F5F3FF;border-color:#DDD6FE;color:#6D28D9;line-height:1.6}
@@ -722,12 +723,18 @@ input[type=number]{-moz-appearance:textfield}
             <button class="split-opt" data-v="1" onmousedown="event.preventDefault()">👭 各一半</button>
             <button class="split-opt" data-v="0" onmousedown="event.preventDefault()">👩 全女友</button>
             <button class="split-opt" data-v="custom" onmousedown="event.preventDefault()">🔢 自訂比例</button>
+            <button class="split-opt" data-v="amount" onmousedown="event.preventDefault()">💰 自訂金額</button>
             <button class="split-opt" data-v="repay" onmousedown="event.preventDefault()">💸 女友已分攤</button>
           </div>
           <div id="f-custom-wrap" style="display:none;align-items:center;gap:8px;margin-top:6px">
             <span style="font-size:13px;color:#6B7280">女友比例</span>
             <input type="number" class="form-control" id="f-custom-pct" placeholder="0~100" min="0" max="100" step="1" style="width:80px">
             <span style="font-size:13px;color:#6B7280">%</span>
+          </div>
+          <div id="f-custom-amount-wrap" style="display:none;align-items:center;gap:8px;margin-top:6px">
+            <label for="f-custom-amount" style="font-size:13px;color:#6B7280">女友金額</label>
+            <input type="number" class="form-control" id="f-custom-amount" placeholder="輸入金額" min="1" step="1" inputmode="numeric" style="width:120px">
+            <span style="font-size:13px;color:#6B7280">元</span>
           </div>
           <div class="share-preview" id="share-preview"></div>
         </div>
@@ -766,7 +773,7 @@ input[type=number]{-moz-appearance:textfield}
           </div>
           <div class="split-pills" id="filter-split-pills">
             <button class="split-pill" data-val="vic">Vic 全額</button>
-            <button class="split-pill" data-val="half">各一半&自訂比例</button>
+            <button class="split-pill" data-val="half">各一半與自訂分攤</button>
             <button class="split-pill" data-val="gf">全女友</button>
             <button class="split-pill" data-val="repay">女友還款</button>
           </div>
@@ -1258,12 +1265,18 @@ input[type=number]{-moz-appearance:textfield}
         <button class="split-opt" data-v="1" onclick="editSelectSplit(this)">👭 各一半</button>
         <button class="split-opt" data-v="0" onclick="editSelectSplit(this)">👩 全女友</button>
         <button class="split-opt" data-v="custom" onclick="editSelectSplit(this)">🔢 自訂比例</button>
+        <button class="split-opt" data-v="amount" onclick="editSelectSplit(this)">💰 自訂金額</button>
         <button class="split-opt" data-v="repay" onclick="editSelectSplit(this)">💸 女友已分攤</button>
       </div>
       <div id="e-custom-wrap" style="display:none;align-items:center;gap:8px;margin-top:6px">
         <span style="font-size:13px;color:#6B7280">女友比例</span>
         <input type="number" class="form-control" id="e-custom-pct" placeholder="0~100" min="0" max="100" step="1" style="width:80px" oninput="editCustomPctChanged()">
         <span style="font-size:13px;color:#6B7280">%</span>
+      </div>
+      <div id="e-custom-amount-wrap" style="display:none;align-items:center;gap:8px;margin-top:6px">
+        <label for="e-custom-amount" style="font-size:13px;color:#6B7280">女友金額</label>
+        <input type="number" class="form-control" id="e-custom-amount" placeholder="輸入金額" min="1" step="1" inputmode="numeric" style="width:120px">
+        <span style="font-size:13px;color:#6B7280">元</span>
       </div>
     </div>
     <div class="modal-actions">
@@ -1494,9 +1507,13 @@ function gfShareRatio(split){
   if(typeof split==='number'&&split>0&&split<1) return 1-split;
   return 0;
 }
-function vicShare(amount, split){
+function vicShare(amount, split, gfAmount){
   if(split==='repay') return amount;
   if(split===0) return 0;
+  if(split==='amount'){
+    const vic=Math.abs(amount)-gfOwes(amount,split,gfAmount);
+    return amount<0?-vic:vic;
+  }
   const ratio=gfShareRatio(split);
   if(ratio>0){
     const gf=Math.floor(Math.abs(amount)*ratio);
@@ -1505,9 +1522,16 @@ function vicShare(amount, split){
   }
   return amount;
 }
-function gfOwes(amount, split){
+function gfOwes(amount, split, gfAmount){
+  if(split==='amount') return Number.isInteger(gfAmount)&&gfAmount>0?Math.min(gfAmount,Math.abs(amount)):0;
   const ratio=gfShareRatio(split);
   return ratio>0?Math.floor(Math.abs(amount)*ratio):0;
+}
+function gfAmountError(amount,split,gfAmount){
+  if(split!=='amount') return '';
+  if(amount>=0) return '自訂女友金額只適用支出';
+  if(!Number.isInteger(gfAmount)||gfAmount<=0||gfAmount>Math.abs(amount)) return '女友金額須為正整數，且不可超過支出金額';
+  return '';
 }
 function gfRepaid(amount, split){
   return split==='repay'?Math.abs(amount):0;
@@ -1516,7 +1540,7 @@ function htmlEsc(s){
   return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 function gfHasShare(r){
-  return typeof r.split==='number'&&r.amount<0&&gfOwes(r.amount,r.split)>0;
+  return (typeof r.split==='number'||r.split==='amount')&&r.amount<0&&gfOwes(r.amount,r.split,r.gfAmount)>0;
 }
 function gfUntilMonth(prefix){
   return r=>r.date&&r.date.slice(0,7)<=prefix;
@@ -1537,7 +1561,7 @@ function gfSettlement(data, prefix=null){
   const inScope=prefix?gfUntilMonth(prefix):()=>true;
   const owedItems=data.filter(r=>inScope(r)&&gfHasShare(r))
     .sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id))
-    .map(r=>({record:r,due:gfOwes(r.amount,r.split),paid:0,remaining:gfOwes(r.amount,r.split)}));
+    .map(r=>({record:r,due:gfOwes(r.amount,r.split,r.gfAmount),paid:0,remaining:gfOwes(r.amount,r.split,r.gfAmount)}));
 
   const owedByKey={};
   owedItems.forEach(item=>{
@@ -1640,11 +1664,11 @@ function updateAdvanceFields(prefix,recordId=null,initialLink){
   linkEl.value=selected;
 }
 function creditCardOwnAmount(r){
-  return r.advanceFor?0:Math.abs(vicShare(r.amount,r.split));
+  return r.advanceFor?0:Math.abs(vicShare(r.amount,r.split,r.gfAmount));
 }
 function creditCardPendingAmount(r,data,gfSettle){
   if(r.advanceFor) return advanceRemaining(r,data);
-  if(gfHasShare(r)) return gfSettle.byId[r.id]?.remaining??gfOwes(r.amount,r.split);
+  if(gfHasShare(r)) return gfSettle.byId[r.id]?.remaining??gfOwes(r.amount,r.split,r.gfAmount);
   return 0;
 }
 function gfStatusText(item){
@@ -2372,26 +2396,29 @@ function initFormListeners(){
 
   document.querySelectorAll('#panel-add .split-opt').forEach(btn=>{
     btn.addEventListener('click',()=>{
-      const fWrap=document.getElementById('f-custom-wrap');
-      if(btn.dataset.v==='custom'){
+      const pctWrap=document.getElementById('f-custom-wrap');
+      const amountWrap=document.getElementById('f-custom-amount-wrap');
+      if(btn.dataset.v==='custom'||btn.dataset.v==='amount'){
         const alreadyActive=btn.classList.contains('active');
         if(alreadyActive){
-          // 收回：切回「我全部」
           btn.classList.remove('active');
           document.querySelector('#panel-add .split-opt[data-v="null"]').classList.add('active');
-          fWrap.style.display='none';
+          pctWrap.style.display='none';
+          amountWrap.style.display='none';
           addSplit=null;
         } else {
           document.querySelectorAll('#panel-add .split-opt').forEach(b=>b.classList.remove('active'));
           btn.classList.add('active');
-          fWrap.style.display='flex';
+          pctWrap.style.display=btn.dataset.v==='custom'?'flex':'none';
+          amountWrap.style.display=btn.dataset.v==='amount'?'flex':'none';
           const pct=parseFloat(document.getElementById('f-custom-pct').value);
-          addSplit=(!isNaN(pct)&&pct>=0&&pct<=100)?(1-pct/100):null;
+          addSplit=btn.dataset.v==='amount'?'amount':(!isNaN(pct)&&pct>=0&&pct<=100)?(1-pct/100):null;
         }
       } else {
         document.querySelectorAll('#panel-add .split-opt').forEach(b=>b.classList.remove('active'));
         btn.classList.add('active');
-        fWrap.style.display='none';
+        pctWrap.style.display='none';
+        amountWrap.style.display='none';
         addSplit=btn.dataset.v==='null'?null:btn.dataset.v==='repay'?'repay':Number(btn.dataset.v);
         if(addSplit==='repay') applyGFRepayTargetDefaults();
       }
@@ -2403,6 +2430,7 @@ function initFormListeners(){
     const pct=parseFloat(document.getElementById('f-custom-pct').value);
     if(!isNaN(pct)&&pct>=0&&pct<=100){ addSplit=1-pct/100; updateSharePreview(); updateAdvanceFields('f'); }
   });
+  document.getElementById('f-custom-amount').addEventListener('input',updateSharePreview);
 
   document.getElementById('f-method').addEventListener('change',()=>{
     const methodVal=document.getElementById('f-method').value;
@@ -2458,7 +2486,8 @@ function calcLoanInterest(prefix){
 function updateSharePreview(){
   const amt=parseAmt(document.getElementById('f-amount').value);
   const prev=document.getElementById('share-preview');
-  if(addSplit===null||amt===0){ prev.classList.remove('show'); return; }
+  const gfAmount=Number(document.getElementById('f-custom-amount').value);
+  if(addSplit===null||amt===0||gfAmountError(amt,addSplit,gfAmount)){ prev.classList.remove('show'); return; }
   prev.classList.add('show');
   if(addSplit==='repay'){
     const date=document.getElementById('f-date').value;
@@ -2471,7 +2500,7 @@ function updateSharePreview(){
       :`女友已分攤 ${fmt(Math.abs(amt))}，目前找不到同項目待還`;
   } else {
     prev.style.cssText='';
-    const vic=vicShare(amt,addSplit), gf=gfOwes(amt,addSplit);
+    const vic=vicShare(amt,addSplit,gfAmount), gf=gfOwes(amt,addSplit,gfAmount);
     prev.textContent=`Vic 實際支出：${fmt(Math.abs(vic))}　女友應還：${fmt(gf)}`;
   }
 }
@@ -2542,8 +2571,9 @@ function addBundleLine(prefix,record={}){
     <div class="form-row"><div class="form-group"><label class="form-label">主類別</label><select class="form-control bundle-main" id="${prefix}-bundle-main-${n}" onchange="bundleMainChanged(this)"></select></div>
     <div class="form-group"><label class="form-label">子類別</label><select class="form-control bundle-sub" id="${prefix}-bundle-sub-${n}"></select></div></div>
     <div class="form-row"><div class="form-group"><label class="form-label">金額</label><input class="form-control bundle-amount" type="text" inputmode="decimal" placeholder="-200" oninput="bundleAmountChanged(this)"></div>
-    <div class="form-group"><label class="form-label">女友分攤</label><select class="form-control bundle-split" onchange="bundleSplitChanged(this)"><option value="self">我全部</option><option value="half">各一半</option><option value="girlfriend">全女友</option><option value="custom">自訂比例</option></select></div></div>
+    <div class="form-group"><label class="form-label">女友分攤</label><select class="form-control bundle-split" onchange="bundleSplitChanged(this)"><option value="self">我全部</option><option value="half">各一半</option><option value="girlfriend">全女友</option><option value="custom">自訂比例</option><option value="amount">自訂金額</option></select></div></div>
     <div class="form-group bundle-custom-wrap" hidden><label class="form-label">女友比例 %</label><input class="form-control bundle-custom" type="number" inputmode="numeric" min="1" max="99" step="1" placeholder="1～99"></div>
+    <div class="form-group bundle-custom-amount-wrap" hidden><label class="form-label">女友金額（元）</label><input class="form-control bundle-custom-amount" type="number" inputmode="numeric" min="1" step="1" placeholder="輸入金額"></div>
     <div class="form-group"><label class="form-label">代墊對象（選填）</label><input class="form-control bundle-advance" type="text" maxlength="30" placeholder="例如：父母"></div>`;
   list.appendChild(line);
   const main=line.querySelector('.bundle-main');
@@ -2553,8 +2583,9 @@ function addBundleLine(prefix,record={}){
   updateSubByMain(main.value,sub); ensureSelectOption(sub,record.sub||''); sub.value=record.sub||'';
   line.querySelector('.bundle-amount').value=record.amount?fmtInput(record.amount):'-';
   const split=line.querySelector('.bundle-split');
-  split.value=record.split===0?'girlfriend':record.split===1?'half':typeof record.split==='number'?'custom':'self';
+  split.value=record.split===0?'girlfriend':record.split===1?'half':record.split==='amount'?'amount':typeof record.split==='number'?'custom':'self';
   if(split.value==='custom') line.querySelector('.bundle-custom').value=Math.round((1-record.split)*100);
+  if(split.value==='amount') line.querySelector('.bundle-custom-amount').value=record.gfAmount||'';
   line.querySelector('.bundle-advance').value=record.advanceFor||'';
   bundleSplitChanged(split);
   refreshBundleLineNumbers(prefix);
@@ -2567,7 +2598,9 @@ function bundleMainChanged(main){
   updateSubByMain(main.value,main.closest('.bundle-line').querySelector('.bundle-sub'));
 }
 function bundleSplitChanged(select){
-  select.closest('.bundle-line').querySelector('.bundle-custom-wrap').hidden=select.value!=='custom';
+  const line=select.closest('.bundle-line');
+  line.querySelector('.bundle-custom-wrap').hidden=select.value!=='custom';
+  line.querySelector('.bundle-custom-amount-wrap').hidden=select.value!=='amount';
 }
 function bundleAmountChanged(input){
   if(!input.value||input.value==='-') input.value='-';
@@ -2681,6 +2714,7 @@ function toggleBundle(prefix){
       editSplit=null;
       document.querySelectorAll('#edit-overlay .split-opt').forEach(btn=>btn.classList.toggle('active',btn.dataset.v==='null'));
       document.getElementById('e-custom-wrap').style.display='none';
+      document.getElementById('e-custom-amount-wrap').style.display='none';
       setAdvanceFieldsExpanded('e',false);
     } else setAdvanceFieldsExpanded(prefix,advanceFields.dataset.beforeBundleExpanded==='true');
   }
@@ -2698,10 +2732,13 @@ function collectBundleLines(prefix){
     const splitValue=line.querySelector('.bundle-split').value;
     const pct=Number(line.querySelector('.bundle-custom').value);
     if(splitValue==='custom'&&(!Number.isInteger(pct)||pct<1||pct>99)) return {error:'女友比例請填 1～99%'};
-    const split=splitValue==='half'?1:splitValue==='girlfriend'?0:splitValue==='custom'?1-pct/100:null;
+    const split=splitValue==='half'?1:splitValue==='girlfriend'?0:splitValue==='custom'?1-pct/100:splitValue==='amount'?'amount':null;
+    const gfAmount=Number(line.querySelector('.bundle-custom-amount').value);
+    const amountError=gfAmountError(value,split,gfAmount);
+    if(amountError) return {error:amountError};
     const advanceFor=line.querySelector('.bundle-advance').value.trim();
     if(advanceFor&&split!==null) return {error:'同一項目不能同時代墊與女友分攤'};
-    records.push({id:line.dataset.recordId||genId(),main,sub,amount:value,split,...(advanceFor?{advanceFor}:{})});
+    records.push({id:line.dataset.recordId||genId(),main,sub,amount:value,split,...(split==='amount'?{gfAmount}:{}),...(advanceFor?{advanceFor}:{})});
   }
   return {records};
 }
@@ -2733,6 +2770,9 @@ function submitAdd(){
     return;
   }
   if(!amount){ showToast('請填寫金額'); return; }
+  const gfAmount=Number(document.getElementById('f-custom-amount').value);
+  const shareError=gfAmountError(amount,addSplit,gfAmount);
+  if(shareError){ showToast(shareError); return; }
   if(advanceFor&&(amount>=0||!['費用','成本'].includes(document.getElementById('f-type').value)||addSplit!==null)){
     showToast('代墊須為費用或成本，且不可同時選女友分攤'); return;
   }
@@ -2745,6 +2785,7 @@ function submitAdd(){
     sub:document.getElementById('f-sub').value,
     amount, note:document.getElementById('f-note').value.trim(), split:addSplit,
   };
+  if(addSplit==='amount') rec.gfAmount=gfAmount;
   if(advanceFor) rec.advanceFor=advanceFor;
   const data=loadRecords();
   if(advanceRepaymentFor){
@@ -2790,7 +2831,9 @@ function resetAddForm(lastRec=null){
   document.querySelectorAll('#panel-add .split-opt').forEach(b=>b.classList.remove('active'));
   document.querySelector('#panel-add .split-opt[data-v="null"]').classList.add('active');
   document.getElementById('f-custom-wrap').style.display='none';
+  document.getElementById('f-custom-amount-wrap').style.display='none';
   document.getElementById('f-custom-pct').value='';
+  document.getElementById('f-custom-amount').value='';
   document.getElementById('share-preview').classList.remove('show');
   setBundleMode('f',false);
   updateInstallPreview();
@@ -2880,7 +2923,7 @@ function applyFilters(data){
   const ffrom=document.getElementById('filter-from').value;
   const fto=document.getElementById('filter-to').value;
   const activeSplits=[...document.getElementById('filter-split-pills').querySelectorAll('.split-pill.active')].map(b=>b.dataset.val);
-  const splitMap={vic:r=>r.split===null,half:r=>typeof r.split==='number'&&r.split>0&&r.split<=1,gf:r=>r.split===0,repay:r=>r.split==='repay'};
+  const splitMap={vic:r=>r.split===null,half:r=>(typeof r.split==='number'&&r.split>0&&r.split<=1)||r.split==='amount',gf:r=>r.split===0,repay:r=>r.split==='repay'};
   return data.filter(r=>{
     if(q&&!`${r.main}${r.sub}${r.note}${r.method}${r.type}${r.amount}`.toLowerCase().includes(q)) return false;
     if(ft.length&&!ft.includes(r.type)) return false;
@@ -2988,11 +3031,11 @@ function renderRecords(){
     const activeSplits=[...document.getElementById('filter-split-pills').querySelectorAll('.split-pill.active')].map(b=>b.dataset.val);
     const showGfShareStats=activeSplits.some(v=>['half','gf'].includes(v));
     if(showGfShareStats){
-      const myTotal=filtered.reduce((s,r)=>s+(r.advanceFor||r.advanceRepaymentFor?0:Math.abs(vicShare(r.amount,r.split))),0);
+      const myTotal=filtered.reduce((s,r)=>s+(r.advanceFor||r.advanceRepaymentFor?0:Math.abs(vicShare(r.amount,r.split,r.gfAmount))),0);
       const gfTotal=filtered.reduce((s,r)=>{
         if(!gfHasShare(r)) return s;
         const item=gfSettle.byId[r.id];
-        return s+(item?item.remaining:gfOwes(r.amount,r.split));
+        return s+(item?item.remaining:gfOwes(r.amount,r.split,r.gfAmount));
       },0);
       parts.push(`Vic ${fmt(myTotal)}`,`女友 ${fmt(gfTotal)}`);
     }
@@ -3003,9 +3046,9 @@ function renderRecords(){
     filtered.forEach(r=>{
       const m=r.main||r.type||'其他', s=r.sub||'';
       if(!mainMap[m]) mainMap[m]={vic:0,gf:0,subs:{}};
-      const v=r.advanceFor||r.advanceRepaymentFor?0:vicShare(r.amount,r.split);
+      const v=r.advanceFor||r.advanceRepaymentFor?0:vicShare(r.amount,r.split,r.gfAmount);
       const g=r.advanceFor||r.advanceRepaymentFor?0:showGfShareStats&&gfHasShare(r)
-        ? (gfSettle.byId[r.id]?.remaining ?? gfOwes(r.amount,r.split))
+        ? (gfSettle.byId[r.id]?.remaining ?? gfOwes(r.amount,r.split,r.gfAmount))
         : r.amount-v;
       mainMap[m].vic+=v; mainMap[m].gf+=g;
       if(s){
@@ -3059,7 +3102,7 @@ function txItemHTML(r,gfItem=null,allRecords=[]){
   if(r.bundleRows){
     const rows=r.bundleRows;
     const bundleSettlement=gfSettlement(allRecords).byId;
-    const own=rows.reduce((sum,row)=>sum+(row.advanceFor?0:Math.abs(vicShare(row.amount,row.split))),0);
+    const own=rows.reduce((sum,row)=>sum+(row.advanceFor?0:Math.abs(vicShare(row.amount,row.split,row.gfAmount))),0);
     const gfPending=rows.reduce((sum,row)=>sum+(bundleSettlement[row.id]?.remaining||0),0);
     const advancePending=rows.reduce((sum,row)=>sum+(row.advanceFor?advanceRemaining(row,allRecords):0),0);
     const summary=rows.map(row=>`${row.main||'未分類'}${row.sub?`／${row.sub}`:''} ${fmt(Math.abs(row.amount))}`).join(' · ');
@@ -3084,11 +3127,12 @@ function txItemHTML(r,gfItem=null,allRecords=[]){
   const ic=catIcon(r.main||r.type), bg=catBg(r.main||r.type);
   const amtCls=r.amount<0?'clr-expense':r.amount>0?'clr-income':'clr-transfer';
   const amtStr=fmt(Math.abs(r.amount));
-  const vc=vicShare(r.amount,r.split);
-  const vicStr=r.advanceFor?'我的支出: 0':typeof r.split==='number'?`Vic: ${vc>0?'+':''}${fmt(Math.abs(vc))}`:'';
+  const vc=vicShare(r.amount,r.split,r.gfAmount);
+  const vicStr=r.advanceFor?'我的支出: 0':(typeof r.split==='number'||r.split==='amount')?`Vic: ${vc>0?'+':''}${fmt(Math.abs(vc))}`:'';
   const splitBadge=r.split===0?'<span class="badge badge-gf">全女友</span>'
     :r.split===1?'<span class="badge badge-half">各半</span>'
     :(typeof r.split==='number'&&r.split>0&&r.split<1)?`<span class="badge" style="background:#F5F3FF;color:#7C3AED">女${Math.round((1-r.split)*100)}%</span>`
+    :r.split==='amount'?`<span class="badge" style="background:#F5F3FF;color:#7C3AED">女 $${fmt(r.gfAmount)}</span>`
     :r.split==='repay'?'<span class="badge badge-repay">女友還款</span>':'';
   const installBadge=r.installments>1?`<span class="badge badge-install">分${r.installments}期</span>`:'';
   const advanceBadge=r.advanceFor?`<span class="badge badge-half">代墊 ${htmlEsc(r.advanceFor)}</span>`:
@@ -3325,13 +3369,16 @@ function openEdit(id){
   document.getElementById('e-loan-i').value=r.loanInterest?fmtInput(r.loanInterest):'';
   editSplit=r.split??null;
   const isCustomSplit=typeof r.split==='number'&&r.split>0&&r.split<1;
-  const sv=editSplit===null?'null':r.split==='repay'?'repay':isCustomSplit?'custom':String(r.split);
+  const sv=editSplit===null?'null':r.split==='repay'?'repay':r.split==='amount'?'amount':isCustomSplit?'custom':String(r.split);
   document.querySelectorAll('#edit-overlay .split-opt').forEach(b=>b.classList.toggle('active',b.dataset.v===sv));
   const eWrap=document.getElementById('e-custom-wrap');
+  const amountWrap=document.getElementById('e-custom-amount-wrap');
   if(isCustomSplit){
     eWrap.style.display='flex';
     document.getElementById('e-custom-pct').value=Math.round((1-r.split)*100);
   } else { eWrap.style.display='none'; }
+  amountWrap.style.display=r.split==='amount'?'flex':'none';
+  document.getElementById('e-custom-amount').value=r.split==='amount'?r.gfAmount||'':'';
   updateAdvanceFields('e',id,r.advanceRepaymentFor||'');
   setAdvanceFieldsExpanded('e',Boolean(r.advanceFor||r.advanceRepaymentFor));
   const bundleRows=r.bundleId?loadRecords().filter(x=>x.bundleId===r.bundleId).sort((a,b)=>a.bundleIndex-b.bundleIndex):[];
@@ -3343,13 +3390,15 @@ function editSelectSplit(btn){
   document.querySelectorAll('#edit-overlay .split-opt').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   const eWrap=document.getElementById('e-custom-wrap');
+  const amountWrap=document.getElementById('e-custom-amount-wrap');
+  amountWrap.style.display=btn.dataset.v==='amount'?'flex':'none';
   if(btn.dataset.v==='custom'){
     eWrap.style.display='flex';
     const pct=parseFloat(document.getElementById('e-custom-pct').value);
     editSplit=(!isNaN(pct)&&pct>=0&&pct<=100)?(1-pct/100):null;
   } else {
     eWrap.style.display='none';
-    editSplit=btn.dataset.v==='null'?null:btn.dataset.v==='repay'?'repay':Number(btn.dataset.v);
+    editSplit=btn.dataset.v==='null'?null:['repay','amount'].includes(btn.dataset.v)?btn.dataset.v:Number(btn.dataset.v);
   }
   updateAdvanceFields('e',currentEditId);
 }
@@ -3388,10 +3437,17 @@ function saveEdit(){
     const note=document.getElementById('e-note').value.trim();
     const n=isCCMethod(method)&&document.getElementById('e-install-toggle').classList.contains('active')
       ?parseInt(document.getElementById('e-install-count').value):0;
+    const settled=gfSettlement(data);
+    for(const line of result.records){
+      if((settled.byId[line.id]?.paid||0)>gfOwes(line.amount,line.split,line.gfAmount)){
+        showToast('女友已還金額超過修改後的分攤額，請先調整還款記錄');return;
+      }
+    }
     const oldById=new Map(existing.map(r=>[r.id,r]));
     const updated=result.records.map((line,bundleIndex)=>{
       const row={...oldById.get(line.id),...line,bundleId,bundleIndex,date,type,method,note};
       if(!line.advanceFor) delete row.advanceFor;
+      if(line.split!=='amount') delete row.gfAmount;
       if(n>=2){row.installments=n;row.billedDate=row.billedDate||date;}
       else {delete row.installments;delete row.billedDate;delete row.paidInstallments;}
       return row;
@@ -3410,6 +3466,14 @@ function saveEdit(){
     amount:parseAmt(document.getElementById('e-amount').value)||data[idx].amount,
     note:document.getElementById('e-note').value.trim(), split:editSplit,
   };
+  const gfAmount=Number(document.getElementById('e-custom-amount').value);
+  const shareError=gfAmountError(updated.amount,editSplit,gfAmount);
+  if(shareError){ showToast(shareError); return; }
+  if(editSplit==='amount') updated.gfAmount=gfAmount;
+  else delete updated.gfAmount;
+  if((gfSettlement(data).byId[updated.id]?.paid||0)>gfOwes(updated.amount,updated.split,updated.gfAmount)){
+    showToast('女友已還金額超過修改後的分攤額，請先調整還款記錄');return;
+  }
   const advanceFor=document.getElementById('e-advance-for').value.trim();
   const advanceRepaymentFor=document.getElementById('e-advance-repayment-for').value;
   if(advanceFor&&(updated.amount>=0||!['費用','成本'].includes(updated.type)||editSplit!==null)){
@@ -3887,7 +3951,7 @@ function renderCreditCardDetailTable(rows,idx,isOpen=false){
           <div class="cc-report-detail-cats"><span>${escHtml(r.main||'')}</span><span class="cc-report-detail-sub">${escHtml(r.sub||'')}</span></div>
           <div class="cc-report-detail-amount clr-expense">${fmt(Math.abs(r.amount))}</div>
         </div>
-        ${r.advanceFor?`<div class="cc-report-detail-extra">代墊 ${htmlEsc(r.advanceFor)}</div>`:typeof r.split==='number'?`<div class="cc-report-detail-extra">${r.ownAmount?`我的支出 $${fmt(r.ownAmount)} · `:''}女友分攤${r.pendingAmount?` · 待收回 $${fmt(r.pendingAmount)}`:''}</div>`:''}
+        ${r.advanceFor?`<div class="cc-report-detail-extra">代墊 ${htmlEsc(r.advanceFor)}</div>`:(typeof r.split==='number'||r.split==='amount')?`<div class="cc-report-detail-extra">${r.ownAmount?`我的支出 $${fmt(r.ownAmount)} · `:''}女友分攤${r.pendingAmount?` · 待收回 $${fmt(r.pendingAmount)}`:''}</div>`:''}
         ${r.note?`<div class="cc-report-detail-note">${escHtml(r.note)}</div>`:''}
       </div>`).join('')
       :`<div class="cc-report-empty">沒有信用卡刷卡資料</div>`}</div>
@@ -4394,7 +4458,7 @@ function renderStats(){
   const inc=md.filter(r=>r.amount>0&&r.type==='收入'&&!r.advanceRepaymentFor);
   const totalExp=exp.reduce((s,r)=>s+r.amount,0);
   const totalInc=inc.reduce((s,r)=>s+r.amount,0);
-  const vicExp=exp.reduce((s,r)=>s+(r.advanceFor?0:vicShare(r.amount,r.split)),0);
+  const vicExp=exp.reduce((s,r)=>s+(r.advanceFor?0:vicShare(r.amount,r.split,r.gfAmount)),0);
   document.getElementById('s-expense').textContent=fmt(Math.abs(totalExp));
   document.getElementById('s-income').textContent=fmt(totalInc);
   document.getElementById('s-vic-expense').textContent=fmt(Math.abs(vicExp));
@@ -5645,8 +5709,12 @@ function showInputDialog(title,value=''){
 }
 
 // ─── 版本與更新日誌 ───────────────────────────────────────────────────────────
-const APP_VERSION='2.2026-12-01-106';
+const APP_VERSION='2.2026-12-08-107';
 const CHANGELOG=[
+  {version:'2.2026-12-08-107',date:'2026-12-08',items:[
+    '女友分攤新增自訂金額，新增、編輯與拆帳皆可使用',
+    '手機主畫面圖示改為狗狗理財圖',
+  ]},
   {version:'2.2026-12-01-106',date:'2026-12-01',items:[
     '統計頁固定與浮動支出按原支出月份扣除女友跨月還款，圖表同步修正',
     '已還清項目不回補預估金額，還款月不沖抵新支出',

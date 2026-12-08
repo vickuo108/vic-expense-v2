@@ -11,6 +11,7 @@ const floatSource = html.slice(html.indexOf('function renderFloatSection('), htm
 const chartSource = html.slice(html.indexOf('const CHART_COLORS='), html.indexOf('function renderFinChart('));
 const qmSource = html.slice(html.indexOf('function renderQMReport('), html.indexOf('function getReportPdfTable('));
 const finReportSource = html.slice(html.indexOf('function renderFinReport('), html.indexOf('function populateCreditCardReportFilters('));
+const creditCardSource = html.slice(html.indexOf('function creditCardOwnAmount('), html.indexOf('function gfStatusText('));
 
 const fixed = (id, date, amount, split = null) => ({
   id, date, amount, split, type: amount > 0 ? '收入' : '費用',
@@ -58,6 +59,32 @@ test('女友跨月還健身房舊帳時，舊月份歸零且還款月不沖低�
   assert.match(november.html, /-1776/);
   assert.match(november.html, /11\/28/);
   assert.doesNotMatch(november.html, /LinePay Money/);
+});
+
+test('自訂女友金額保持固定，待還與信用卡我的支出按金額計算', () => {
+  const records = [
+    {...fixed('gym', '2026-07-10', -110, 'amount'), gfAmount: 40},
+    {...fixed('internet', '2026-07-11', -51, 'amount'), sub: '網路費', gfAmount: 1},
+    fixed('gym-repay', '2026-09-10', 40, 'repay'),
+  ];
+  const context = vm.createContext({});
+  vm.runInContext(shareSource, context);
+  vm.runInContext(creditCardSource, context);
+  const settlement = context.gfSettlement(records);
+  const adjusted = context.reportAdjustedRecords(records);
+
+  assert.equal(context.gfAmountError(-110, 'amount', 40), '');
+  assert.match(context.gfAmountError(-110, 'amount', 111), /不可超過/);
+  assert.equal(context.gfOwes(-110, 'amount', 40), 40);
+  assert.equal(context.vicShare(-110, 'amount', 40), -70);
+  assert.equal(context.gfOwes(-3, 1), 1);
+  assert.equal(context.vicShare(-3, 1), -2);
+  assert.equal(settlement.byId.gym.paid, 40);
+  assert.equal(settlement.byId.internet.remaining, 1);
+  assert.equal(context.creditCardOwnAmount(records[0]), 70);
+  assert.equal(context.creditCardPendingAmount(records[1], records, settlement), 1);
+  assert.equal(adjusted.find(r => r.id === 'gym').amount, -70);
+  assert.equal(adjusted.some(r => r.id === 'gym-repay'), false);
 });
 
 test('浮動支出也使用還款分配後的金額', () => {
